@@ -2,23 +2,26 @@ import json
 import sys
 import time
 
-from agents.triage import build_graph
+from agents.pipeline import build_pipeline
 
 
 def main(limit: int = 10) -> None:
     with open("data/alerts.json") as f:
         alerts = json.load(f)[:limit]
 
-    graph = build_graph()
+    graph = build_pipeline()
     correct = 0
     for alert in alerts:
-        result = graph.invoke({"alert": alert})["triage"]
+        state = graph.invoke({"alert": alert})
+        result = state["triage"]
+        intel = state["enrichment"]
+        score = intel.get("abuse_score", intel["status"])
         match = result.verdict == alert["true_label"]
         correct += match
         print(
             f"#{alert['id']:>2} {'OK ' if match else 'MISS'} "
-            f"{result.verdict:<9} {result.severity:<8} {result.category:<20} "
-            f"| {alert['message'][:60]}"
+            f"{result.verdict:<9} {result.severity:<8} {result.category:<22} "
+            f"abuse={score!s:<8} | {alert['message'][:45]}"
         )
         time.sleep(1)
 
