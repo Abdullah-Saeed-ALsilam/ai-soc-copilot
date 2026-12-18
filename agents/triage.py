@@ -17,6 +17,7 @@ Guidelines:
 - Encoded PowerShell commands are suspicious.
 - Internal, scheduled, or authorized activity is usually benign.
 - A user who fails a few times and then succeeds is usually benign.
+- A high abuse score (above 50) from threat intelligence strongly suggests malicious.
 """
 
 
@@ -36,6 +37,7 @@ class TriageResult(BaseModel):
 
 class AlertState(TypedDict, total=False):
     alert: dict
+    enrichment: dict
     triage: TriageResult
 
 
@@ -50,12 +52,21 @@ def build_llm():
 def make_triage_node(chain):
     def triage_node(state: AlertState) -> dict:
         alert = state["alert"]
+        enrichment = state.get("enrichment") or {}
+        intel = ""
+        if enrichment.get("status") == "ok":
+            intel = (
+                f"- Reputation: abuse score {enrichment['abuse_score']}/100, "
+                f"{enrichment['total_reports']} reports, "
+                f"country {enrichment['country']}\n"
+            )
         prompt = (
             f"{SYSTEM_PROMPT}\n"
             f"Alert:\n"
             f"- Timestamp: {alert['timestamp']}\n"
             f"- Source IP: {alert['source_ip']}\n"
             f"- Message: {alert['message']}\n"
+            f"{intel}"
         )
         return {"triage": chain.invoke(prompt)}
 
