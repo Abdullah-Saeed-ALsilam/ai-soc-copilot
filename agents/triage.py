@@ -39,6 +39,7 @@ class AlertState(TypedDict, total=False):
     alert: dict
     enrichment: dict
     triage: TriageResult
+    attack: dict | None
 
 
 def build_llm():
