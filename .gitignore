@@ -224,3 +224,4 @@ __marimo__/
 .env
 data/*.db
 data/alerts.json
+reports/

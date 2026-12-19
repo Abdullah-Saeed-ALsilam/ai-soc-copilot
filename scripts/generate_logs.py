@@ -23,12 +23,13 @@ def generate(count: int = 50) -> list[dict]:
     start = datetime.now() - timedelta(hours=24)
     for i in range(count):
         s = random.choice(SCENARIOS)
-        internal = s["label"] == "benign"
+        internal = s["label"] == "benign" or s["type"] == "suspicious_powershell"
+        ip = random_ip(internal)
         alerts.append({
             "id": i + 1,
-            "timestamp": (start + timedelta(minutes=i * 28)).isoformat(),
-            "source_ip": random_ip(internal),
-            "message": s["msg"].format(n=random.randint(5, 200), ip=random_ip(internal)),
+            "timestamp": (start + timedelta(minutes=i * 28)).isoformat(timespec="seconds"),
+            "source_ip": ip,
+            "message": s["msg"].format(n=random.randint(5, 200), ip=ip),
             "true_type": s["type"],
             "true_label": s["label"],
         })
