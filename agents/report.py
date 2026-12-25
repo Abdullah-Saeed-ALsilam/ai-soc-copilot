@@ -86,7 +86,11 @@ def build_prompt(alert, triage, enrichment, attack) -> str:
 
 def render_report(alert, triage, enrichment, attack, content) -> str:
     lines = [
-        f"# Incident Report - Alert #{alert['id']}",
+               (
+            f"# Incident Report - Alert #{alert['id']}"
+            if "id" in alert
+            else "# Incident Report"
+        ),
         "",
         f"- **Severity:** {triage.severity.upper()}",
         f"- **Category:** {triage.category}",
