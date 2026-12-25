@@ -65,3 +65,16 @@ def test_pipeline_uses_report_chain():
     report = graph.invoke({"alert": ALERT})["report"]
     assert "stub summary" in report
     assert "1. Block the IP" in report
+    
+    
+def test_report_works_without_alert_id():
+    node = make_report_node()
+    alert = {k: v for k, v in ALERT.items() if k != "id"}
+    state = {
+        "alert": alert,
+        "triage": triage(),
+        "enrichment": {"status": "skipped", "reason": "test"},
+        "attack": None,
+    }
+    report = node(state)["report"]
+    assert report.startswith("# Incident Report\n")
