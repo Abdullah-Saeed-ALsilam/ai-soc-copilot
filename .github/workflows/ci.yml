@@ -15,3 +15,9 @@ jobs:
       - run: pip install -r requirements.txt pytest ruff
       - run: ruff check .
       - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ai-soc-copilot .
