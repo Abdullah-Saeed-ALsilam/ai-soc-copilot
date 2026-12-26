@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="AI SOC Analyst Copilot",
     description="Triage, enrich, map to MITRE ATT&CK and report on security alerts.",
-    version="0.1.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -49,6 +49,11 @@ Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
 Graph = Annotated[object, Depends(get_graph)]
 
 
+def public(row: dict) -> dict:
+    """Drop fields that exist only for evaluation."""
+    return {k: v for k, v in row.items() if k != "true_label"}
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -59,7 +64,7 @@ def submit_alert(alert: AlertIn, conn: Conn, graph: Graph) -> dict:
     data = alert.model_dump()
     state = graph.invoke({"alert": data})
     alert_id = save_result(conn, data, state)
-    return get_alert(conn, alert_id)
+    return public(get_alert(conn, alert_id))
 
 
 @app.get("/alerts")
@@ -69,7 +74,8 @@ def read_alerts(
     severity: str | None = Query(default=None, pattern="^(low|medium|high|critical)$"),
     limit: int = Query(default=50, ge=1, le=500),
 ) -> list[dict]:
-    return list_alerts(conn, verdict=verdict, severity=severity, limit=limit)
+    rows = list_alerts(conn, verdict=verdict, severity=severity, limit=limit)
+    return [public(r) for r in rows]
 
 
 @app.get("/alerts/{alert_id}")
@@ -77,7 +83,7 @@ def read_alert(alert_id: int, conn: Conn) -> dict:
     row = get_alert(conn, alert_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Alert not found")
-    return row
+    return public(row)
 
 
 @app.get("/alerts/{alert_id}/report")
